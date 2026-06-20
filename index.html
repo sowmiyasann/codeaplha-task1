@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stickman Hangman Pro</title>
+
+<style>
+:root{
+    --bg:#f4f7ff;
+    --card:#ffffff;
+    --text:#222;
+    --primary:#6c63ff;
+    --success:#00c853;
+    --danger:#ff5252;
+}
+
+.dark{
+    --bg:#0f172a;
+    --card:#1e293b;
+    --text:#fff;
+    --primary:#00d4ff;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Segoe UI,sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#6c63ff,#00c6ff);
+    min-height:100vh;
+    color:var(--text);
+    transition:.3s;
+}
+
+.dark body{
+    background:#111827;
+}
+
+.header{
+    padding:20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    color:white;
+}
+
+.theme-btn{
+    border:none;
+    padding:10px 15px;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:18px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+    padding:20px;
+}
+
+.game{
+    display:flex;
+    flex-wrap:wrap;
+    gap:30px;
+    justify-content:center;
+}
+
+.card{
+    background:var(--card);
+    padding:25px;
+    border-radius:20px;
+    box-shadow:0 10px 40px rgba(0,0,0,.15);
+}
+
+.left{
+    flex:1;
+    min-width:350px;
+}
+
+.right{
+    flex:1;
+    min-width:350px;
+}
+
+svg{
+    width:100%;
+    max-width:400px;
+    display:block;
+    margin:auto;
+}
+
+.part{
+    fill:none;
+    stroke:#111;
+    stroke-width:6;
+    stroke-linecap:round;
+
+    stroke-dasharray:300;
+    stroke-dashoffset:300;
+
+    transition:stroke-dashoffset .6s ease;
+}
+
+.show{
+    stroke-dashoffset:0;
+}
+
+#word{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    margin:25px 0;
+    flex-wrap:wrap;
+}
+
+.letter{
+    width:50px;
+    height:60px;
+    border-bottom:4px solid var(--primary);
+    text-align:center;
+    font-size:2rem;
+    font-weight:bold;
+}
+
+#keyboard{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:8px;
+}
+
+#keyboard button{
+    padding:12px;
+    border:none;
+    background:var(--primary);
+    color:white;
+    border-radius:10px;
+    cursor:pointer;
+    transition:.2s;
+    font-weight:bold;
+}
+
+#keyboard button:hover{
+    transform:translateY(-3px);
+}
+
+#keyboard button:disabled{
+    background:#999;
+}
+
+.status{
+    text-align:center;
+    margin:15px 0;
+}
+
+#message{
+    min-height:60px;
+    text-align:center;
+    font-size:1.5rem;
+    font-weight:bold;
+    margin-top:20px;
+}
+
+.win{
+    color:var(--success);
+}
+
+.lose{
+    color:var(--danger);
+}
+
+.actions{
+    text-align:center;
+    margin-top:20px;
+}
+
+.restart{
+    border:none;
+    padding:12px 25px;
+    background:#ff9800;
+    color:white;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+canvas{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+}
+
+@keyframes swing{
+    0%{transform:rotate(8deg);}
+    50%{transform:rotate(-8deg);}
+    100%{transform:rotate(8deg);}
+}
+
+.dead{
+    animation:swing 2s infinite ease-in-out;
+    transform-origin:180px 90px;
+}
+
+@media(max-width:900px){
+    .game{
+        flex-direction:column;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🎭 Stickman Hangman Pro</h1>
+
+    <div>
+        🏆 Score:
+        <span id="score">0</span>
+
+        <button class="theme-btn" id="themeBtn">
+            🌙
+        </button>
+    </div>
+</div>
+
+<div class="container">
+
+<div class="game">
+
+<div class="card left">
+
+<svg id="hangman" viewBox="0 0 300 400">
+
+<!-- Gallows -->
+<line x1="50" y1="350" x2="250" y2="350"
+stroke="#654321" stroke-width="10"/>
+
+<line x1="80" y1="350" x2="80" y2="50"
+stroke="#654321" stroke-width="10"/>
+
+<line x1="80" y1="50" x2="180" y2="50"
+stroke="#654321" stroke-width="10"/>
+
+<line x1="180" y1="50" x2="180" y2="90"
+stroke="#654321" stroke-width="10"/>
+
+<!-- Stickman -->
+<circle id="head" class="part"
+cx="180" cy="120" r="30"/>
+
+<line id="body" class="part"
+x1="180" y1="150"
+x2="180" y2="240"/>
+
+<line id="arm1" class="part"
+x1="180" y1="180"
+x2="140" y2="210"/>
+
+<line id="arm2" class="part"
+x1="180" y1="180"
+x2="220" y2="210"/>
+
+<line id="leg1" class="part"
+x1="180" y1="240"
+x2="145" y2="300"/>
+
+<line id="leg2" class="part"
+x1="180" y1="240"
+x2="215" y2="300"/>
+
+<line id="eye1" class="part"
+x1="168" y1="112"
+x2="174" y2="118"/>
+
+<line id="eye2" class="part"
+x1="186" y1="112"
+x2="192" y2="118"/>
+
+<path id="mouth" class="part"
+d="M165 135 Q180 120 195 135"/>
+
+</svg>
+
+</div>
+
+<div class="card right">
+
+<h2 id="category"></h2>
+
+<div id="word"></div>
+
+<div class="status">
+Wrong Attempts:
+<span id="attempts">0</span>/8
+</div>
+
+<div id="keyboard"></div>
+
+<div id="message"></div>
+
+<div class="actions">
+<button class="restart" onclick="startGame()">
+🔄 New Game
+</button>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+
+const categories = {
+
+Animals:[
+"TIGER",
+"ELEPHANT",
+"MONKEY",
+"GIRAFFE",
+"LION"
+],
+
+Technology:[
+"JAVASCRIPT",
+"PYTHON",
+"DATABASE",
+"NETWORK",
+"CODING"
+],
+
+Countries:[
+"INDIA",
+"CANADA",
+"BRAZIL",
+"JAPAN",
+"GERMANY"
+],
+
+Movies:[
+"AVATAR",
+"TITANIC",
+"GLADIATOR",
+"INCEPTION",
+"INTERSTELLAR"
+]
+
+};
+
+let word = "";
+let guessed = [];
+let wrong = 0;
+let score = 0;
+
+const parts = [
+"head",
+"body",
+"arm1",
+"arm2",
+"leg1",
+"leg2",
+"eye1",
+"eye2",
+"mouth"
+];
+
+function beep(freq,duration){
+
+const ctx =
+new (window.AudioContext ||
+window.webkitAudioContext)();
+
+const osc =
+ctx.createOscillator();
+
+osc.frequency.value=freq;
+
+osc.connect(ctx.destination);
+
+osc.start();
+
+osc.stop(ctx.currentTime+duration);
+}
+
+function startGame(){
+
+wrong=0;
+guessed=[];
+
+document
+.getElementById("hangman")
+.classList.remove("dead");
+
+parts.forEach(id=>{
+document
+.getElementById(id)
+.classList.remove("show");
+});
+
+const keys =
+Object.keys(categories);
+
+const category =
+keys[Math.floor(Math.random()*keys.length)];
+
+document.getElementById("category")
+.innerHTML =
+"📚 Category: "+category;
+
+word =
+categories[category][
+Math.floor(
+Math.random()*categories[category].length
+)];
+
+renderWord();
+renderKeyboard();
+
+document.getElementById("attempts")
+.innerText=0;
+
+document.getElementById("message")
+.innerHTML="";
+}
+
+function renderWord(){
+
+const container =
+document.getElementById("word");
+
+container.innerHTML="";
+
+word.split("").forEach(letter=>{
+
+const div =
+document.createElement("div");
+
+div.className="letter";
+
+div.textContent =
+guessed.includes(letter)
+? letter
+: "";
+
+container.appendChild(div);
+
+});
+}
+
+function renderKeyboard(){
+
+const kb =
+document.getElementById("keyboard");
+
+kb.innerHTML="";
+
+"ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+.split("")
+.forEach(letter=>{
+
+const btn =
+document.createElement("button");
+
+btn.textContent=letter;
+
+btn.onclick=()=>guess(letter,btn);
+
+kb.appendChild(btn);
+
+});
+}
+
+function guess(letter,btn){
+
+btn.disabled=true;
+
+if(word.includes(letter)){
+
+beep(700,.1);
+
+guessed.push(letter);
+
+renderWord();
+
+checkWin();
+
+}else{
+
+beep(250,.2);
+
+wrong++;
+
+document
+.getElementById("attempts")
+.innerText=wrong;
+
+if(parts[wrong-1]){
+
+document
+.getElementById(parts[wrong-1])
+.classList.add("show");
+}
+
+if(wrong>=8){
+loseGame();
+}
+}
+}
+
+function checkWin(){
+
+const won =
+word.split("")
+.every(
+l=>guessed.includes(l)
+);
+
+if(won){
+
+score+=10;
+
+document
+.getElementById("score")
+.innerText=score;
+
+document
+.getElementById("message")
+.innerHTML=
+'<span class="win">🎉 YOU WIN!</span>';
+
+beep(1000,.3);
+
+disableKeyboard();
+
+confetti();
+}
+}
+
+function loseGame(){
+
+document
+.getElementById("message")
+.innerHTML=
+`<span class="lose">
+💀 GAME OVER<br>
+Word: ${word}
+</span>`;
+
+document
+.getElementById("hangman")
+.classList.add("dead");
+
+disableKeyboard();
+}
+
+function disableKeyboard(){
+
+document
+.querySelectorAll("#keyboard button")
+.forEach(btn=>{
+btn.disabled=true;
+});
+}
+
+document
+.getElementById("themeBtn")
+.onclick=()=>{
+
+document.body
+.classList.toggle("dark");
+};
+
+function confetti(){
+
+const canvas =
+document.getElementById("confetti");
+
+const ctx =
+canvas.getContext("2d");
+
+canvas.width =
+window.innerWidth;
+
+canvas.height =
+window.innerHeight;
+
+const particles=[];
+
+for(let i=0;i<250;i++){
+
+particles.push({
+
+x:Math.random()*canvas.width,
+
+y:-20,
+
+size:5+Math.random()*8,
+
+speed:2+Math.random()*6,
+
+color:
+`hsl(${Math.random()*360},
+100%,50%)`
+
+});
+}
+
+let frame=0;
+
+function animate(){
+
+ctx.clearRect(
+0,0,
+canvas.width,
+canvas.height
+);
+
+particles.forEach(p=>{
+
+ctx.fillStyle=p.color;
+
+ctx.fillRect(
+p.x,
+p.y,
+p.size,
+p.size
+);
+
+p.y+=p.speed;
+});
+
+frame++;
+
+if(frame<220){
+
+requestAnimationFrame(
+animate
+);
+
+}else{
+
+ctx.clearRect(
+0,0,
+canvas.width,
+canvas.height
+);
+}
+}
+
+animate();
+}
+
+startGame();
+
+</script>
+
+</body>
+</html>
